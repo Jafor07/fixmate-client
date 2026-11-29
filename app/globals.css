@@ -5,3 +5,32 @@
 .global-toast{position:fixed;right:22px;bottom:22px;z-index:100;background:var(--green);color:white;padding:14px 18px;border-radius:6px;box-shadow:0 8px 30px #11281f30;font-size:12px;animation:toast-in .2s ease-out}.global-toast.error{background:#963e36}@keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .technician-card{display:flex;align-items:flex-start;gap:12px}.technician-card p{margin:4px 0;font-size:10px}.technician-avatar,.technician-avatar-fallback{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:0 0 42px}.technician-avatar-fallback{display:grid;place-items:center;background:#dce8c8;color:var(--green);font-size:17px}
 .mobile-user{padding:12px 5px;display:grid;gap:4px;border-bottom:1px solid var(--line)}.mobile-user b{font-size:13px}.mobile-user .role-pill{text-transform:capitalize}
+
+/* Consistent repair cards and shared home/about sections. */
+.service-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.service-card{min-width:0;min-height:100%;text-decoration:none}
+.service-card>img{height:190px;flex:0 0 190px}
+.service-body h3{min-height:2.4em;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.service-body>p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:54px}
+.service-meta{gap:8px;min-width:0}.service-meta>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.service-grid .featured-link{margin-top:auto;padding-top:14px}
+.trust-stats{max-width:1248px;margin:0 auto;padding:0 36px 64px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.trust-stats>div{background:#fff;border:1px solid var(--line);padding:21px;display:flex;align-items:center;gap:13px}
+.trust-stats b{font-family:var(--serif);font-size:27px;color:var(--green)}
+.trust-stats span{font-size:11px;color:var(--muted);line-height:1.5}
+.how-copy-wide{grid-column:1/-1;padding:65px max(36px,calc((100% - 1248px)/2))}
+.how-copy-wide h2{max-width:700px}
+.home-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:30px 0}
+.home-steps article{position:relative;border:1px solid #ffffff35;background:#ffffff0a;padding:20px;min-height:180px}
+.home-steps article>svg{color:#c6df8b}
+.home-step-number{position:absolute;right:15px;top:13px;color:#c6df8b;font-size:11px;letter-spacing:.1em}
+.home-steps h3{font-size:14px;margin:15px 0 8px}
+.home-steps p{font-size:11px;line-height:1.65;color:#c8d6ce;margin:0}
+.about-trust-panel{padding:25px;margin-top:30px}
+.social-links svg{width:15px;height:15px}
+.character-count{display:block;text-align:right;font-size:10px;color:var(--muted);margin-top:5px}
+.error-notice{background:#faece9;color:#963e36}
+.notice a{display:inline-block;margin-left:5px;text-decoration:underline;font-weight:700}
+@media(min-width:1101px){.service-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:651px) and (max-width:900px){.service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.trust-stats{padding-inline:25px}}
+@media(max-width:650px){.service-grid{grid-template-columns:1fr}.service-card>img{height:210px;flex-basis:210px}.trust-stats{padding:0 18px 48px;grid-template-columns:1fr}.trust-stats>div{padding:14px}.how-copy-wide{padding:38px 20px}.home-steps{grid-template-columns:1fr 1fr;gap:8px;margin:23px 0}.home-steps article{min-height:160px;padding:15px}.home-steps h3{font-size:12px}.home-steps p{font-size:10px}}

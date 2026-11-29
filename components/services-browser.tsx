@@ -9,6 +9,7 @@ export function ServicesBrowser() {
   const params = useSearchParams()
   const router = useRouter()
   const [search, setSearch] = useState(params.get("search") || "")
+  const [debouncedSearch, setDebouncedSearch] = useState(search)
   const [category, setCategory] = useState(params.get("category") || "All")
   const [mode, setMode] = useState(params.get("mode") || "All")
   const [sort, setSort] = useState(params.get("sort") || "newest")
@@ -23,6 +24,10 @@ export function ServicesBrowser() {
   const [error, setError] = useState("")
   const [reload, setReload] = useState(0)
   useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search), 300)
+    return () => window.clearTimeout(timer)
+  }, [search])
+  useEffect(() => {
     const q = new URLSearchParams()
     if (search) q.set("search", search)
     if (category !== "All") q.set("category", category)
@@ -34,7 +39,7 @@ export function ServicesBrowser() {
   useEffect(() => {
     let active = true
     const q = new URLSearchParams({ sort, page: String(page), limit: "9" })
-    if (search) q.set("search", search)
+    if (debouncedSearch) q.set("search", debouncedSearch)
     if (category !== "All") q.set("category", category)
     if (mode !== "All") q.set("mode", mode)
     api<Result>(`/api/services?${q}`)
@@ -44,7 +49,7 @@ export function ServicesBrowser() {
     return () => {
       active = false
     }
-  }, [search, category, mode, sort, page, reload])
+  }, [debouncedSearch, category, mode, sort, page, reload])
   function change(fn: () => void) {
     setLoading(true)
     setError("")
@@ -106,7 +111,9 @@ export function ServicesBrowser() {
             <option value="price-desc">Price: high to low</option>
           </select>
         </div>
-        <p className="muted">{result.total} services available</p>
+        <p className="muted">
+          {loading ? "Loading services…" : error ? "Service count unavailable" : `${result.total} services available`}
+        </p>
         {error ? (
           <div className="empty-state">
             <h3>We couldn’t load services</h3>

@@ -1,5 +1,15 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 
+export class ApiError extends Error {
+  status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = "ApiError"
+    this.status = status
+  }
+}
+
 export async function api<T = unknown>(
   path: string,
   options: RequestInit = {}
@@ -19,7 +29,10 @@ export async function api<T = unknown>(
   })
   const data = await response.json().catch(() => ({}))
   if (!response.ok)
-    throw new Error(data.message || "Request failed. Please try again.")
+    throw new ApiError(
+      data.message || "Request failed. Please try again.",
+      response.status
+    )
   return data
 }
 

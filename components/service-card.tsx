@@ -45,7 +45,7 @@ export function ServiceCard({ service }: { service: Service }) {
           <span>{service.estimatedDuration}</span>
         </div>
         <div className="featured-link">
-          View details <ArrowUpRight size={14} />
+          View Details <ArrowUpRight size={14} />
         </div>
       </div>
     </Link>
