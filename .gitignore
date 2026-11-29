@@ -1,13 +1,9 @@
 # dependencies
 /node_modules
-/hireloop-client-part1-auth-main/
 /app/images/
 /app/favicon.ico
 /public/logo.png
-components/ui/
 /public/
-/hooks/
-/lib/utils.ts
 components/.gitkeep
 lib/.gitkeep
 CLAUDE.md
