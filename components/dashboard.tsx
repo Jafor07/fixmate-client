@@ -1,19 +1,17 @@
 ﻿"use client"
 import { useEffect, useMemo, useState } from "react"
-import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { api, categories, money, roleHome } from "@/lib/api"
+import { api, categories, roleHome } from "@/lib/api"
 import { useSession } from "@/lib/auth-client"
 import type { Service } from "@/components/service-card"
 import { DashboardMetrics } from "@/components/dashboard-metrics"
 import { uploadServiceImage } from "@/lib/upload-image"
 import { notify } from "@/components/toast-provider"
 import { DashboardCharts } from "@/components/dashboard/dashboard-charts"
-import { PaymentBadge, StatusBadge } from "@/components/dashboard/shared"
 import { ProfileDashboard } from "@/components/dashboard/profile"
-import { TechnicianPerformance } from "@/components/dashboard/technician"
-import { CustomerPaymentHistory } from "@/components/dashboard/customer"
-import { AdminBookingsTable, AdminPaymentsTable } from "@/components/dashboard/admin"
+import { TechnicianPerformance, TechnicianRequests, TechnicianServices } from "@/components/dashboard/technician"
+import { CustomerBookings, CustomerPaymentHistory } from "@/components/dashboard/customer"
+import { AdminBookingsTable, AdminPaymentsTable, AdminServicesTable, AdminUsersTable } from "@/components/dashboard/admin"
 
 type Booking = {
   _id: string
@@ -40,6 +38,8 @@ type User = {
   email: string
   role: string
   area?: string
+  image?: string
+  createdAt?: string
 }
 type Payment = {
   _id: string
@@ -70,14 +70,6 @@ const labels: Record<string, string> = {
   transactions: "Transactions",
   profile: "Update profile",
 }
-const statusSequence = [
-  "requested",
-  "accepted",
-  "in-progress",
-  "completed",
-  "paid",
-]
-
 export function Dashboard() {
   const pathname = usePathname()
   const router = useRouter()
@@ -154,35 +146,21 @@ export function Dashboard() {
       setBusy(false)
     }
   }
-  async function updateStatus(item: Booking, status: string) {
-    let finalAmount = item.finalAmount
-    if (status === "completed") {
-      const value = window.prompt(
-        "Enter the final amount in USD",
-        String(item.basePrice)
-      )
-      if (value === null) return
-      finalAmount = Number(value)
-      if (!(finalAmount > 0)) {
-        notify("Final amount must be greater than zero.", "error")
-        return
-      }
-    }
-    if (
-      status === "rejected" &&
-      !window.confirm("Reject this repair request? This cannot be undone.")
-    )
+  async function updateStatus(item: Pick<Booking, "_id">, status: string, finalAmount?: number) {
+    if (status === "completed" && !(Number(finalAmount) > 0)) {
+      notify("Final amount must be greater than zero.", "error")
       return
+    }
     await run(
       () =>
         api(`/api/bookings/${item._id}/status`, {
           method: "PATCH",
-          body: JSON.stringify({ status, finalAmount }),
+          body: JSON.stringify({ status, ...(status === "completed" ? { finalAmount } : {}) }),
         }),
       `Request updated to ${status}.`
     )
   }
-  async function pay(item: Booking) {
+  async function pay(item: Pick<Booking, "_id">) {
     await run(async () => {
       const { url } = await api<{ url: string }>(
         "/api/payments/create-checkout-session",
@@ -227,6 +205,34 @@ export function Dashboard() {
       setBusy(false)
     }
   }
+  async function saveService(item: ManagedService, values: Record<string, string>, image?: File) {
+    await run(async () => {
+      const photo = image ? await uploadServiceImage(image) : item.image
+      await api(`/api/services/${item._id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ ...values, basePrice: Number(values.basePrice), image: photo }),
+      })
+    }, "Service updated and sent for admin review.")
+  }
+  function changeAvailability(item: ManagedService) {
+    void run(() => api(`/api/services/${item._id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ isAvailable: !item.isAvailable }),
+    }), "Availability updated.")
+  }
+  function deleteService(item: ManagedService) {
+    void run(() => api(`/api/services/${item._id}`, { method: "DELETE" }), "Service deleted.")
+  }
+  function reviewService(item: Pick<ManagedService, "_id">, approvalStatus: "approved" | "rejected") {
+    void run(() => api(`/api/admin/services/${item._id}/approval`, {
+      method: "PATCH", body: JSON.stringify({ approvalStatus }),
+    }), `Service ${approvalStatus}.`)
+  }
+  function changeUserRole(item: User, nextRole: string) {
+    void run(() => api(`/api/admin/users/${item._id}/role`, {
+      method: "PATCH", body: JSON.stringify({ role: nextRole }),
+    }), "User role updated.")
+  }
   async function updateProfile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
@@ -253,18 +259,17 @@ export function Dashboard() {
   const metrics =
     role === "customer"
       ? [
-          { label: "My repair requests", value: bookings.length },
+          { label: "Total requests", value: bookings.length },
           {
-            label: "In progress",
+            label: "Active jobs",
             value: bookings.filter((b) =>
-              ["accepted", "in-progress"].includes(b.status)
+              ["requested", "accepted", "in-progress"].includes(b.status)
             ).length,
           },
           {
             label: "Completed",
             value: bookings.filter((b) => b.status === "completed").length,
           },
-          { label: "Payments made", value: payments.length },
         ]
       : role === "technician"
         ? [
@@ -278,26 +283,11 @@ export function Dashboard() {
               label: "Pending requests",
               value: bookings.filter((b) => b.status === "requested").length,
             },
-            {
-              label: "Jobs completed",
-              value: bookings.filter(
-                (b) => b.status === "completed" || b.paymentStatus === "paid"
-              ).length,
-            },
           ]
         : [
-            { label: "Registered users", value: users.length },
-            { label: "Service listings", value: services.length },
-            { label: "Repair jobs", value: bookings.length },
-            {
-              label: "Stripe revenue",
-              value: money(
-                payments.reduce(
-                  (sum, payment) => sum + Number(payment.amount || 0),
-                  0
-                )
-              ),
-            },
+            { label: "Total users", value: users.length },
+            { label: "Technicians", value: users.filter((item) => item.role === "technician").length },
+            { label: "Pending services", value: services.filter((item) => item.approvalStatus === "pending").length },
           ]
   return (
     <div className="dashboard-shell">
@@ -322,6 +312,8 @@ export function Dashboard() {
               style={{ padding: 20 }}
               onSubmit={addService}
             >
+              <label>Technician name<input value={user.name} readOnly /></label>
+              <label>Technician email<input value={user.email} readOnly /></label>
               <label>
                 Service title
                 <input
@@ -391,446 +383,23 @@ export function Dashboard() {
             </form>
           </section>
         ) : null}
-        {page === "my-services" && role === "technician" ? (
-          <section className="data-panel">
-            <h2>Your listings</h2>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Service</th>
-                  <th>Price</th>
-                  <th>Review status</th>
-                  <th>Availability</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {services.map((item) => (
-                  <tr key={item._id}>
-                    <td>{item.title}</td>
-                    <td>{money(item.basePrice)}</td>
-                    <td>
-                      <StatusBadge status={item.approvalStatus} />
-                    </td>
-                    <td>{item.isAvailable ? "Available" : "Paused"}</td>
-                    <td>
-                      <div className="action-row">
-                        <button
-                          className="small-button"
-                          onClick={() => {
-                            const title = window.prompt(
-                              "Edit service title",
-                              item.title
-                            )
-                            if (title === null) return
-                            const price = window.prompt(
-                              "Edit starting price (USD)",
-                              String(item.basePrice)
-                            )
-                            if (price === null) return
-                            const description = window.prompt(
-                              "Edit service description",
-                              item.description
-                            )
-                            if (description === null) return
-                            run(
-                              () =>
-                                api(`/api/services/${item._id}`, {
-                                  method: "PATCH",
-                                  body: JSON.stringify({
-                                    title,
-                                    basePrice: Number(price),
-                                    description,
-                                  }),
-                                }),
-                              "Service updated and sent for admin review."
-                            )
-                          }}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          className="small-button"
-                          onClick={() =>
-                            run(
-                              () =>
-                                api(`/api/services/${item._id}`, {
-                                  method: "PATCH",
-                                  body: JSON.stringify({
-                                    isAvailable: !item.isAvailable,
-                                  }),
-                                }),
-                              "Availability updated."
-                            )
-                          }
-                        >
-                          {item.isAvailable ? "Pause" : "Publish"}
-                        </button>
-                        <button
-                          className="small-button"
-                          onClick={() =>
-                            window.confirm(
-                              "Delete this service? This cannot be undone."
-                            ) &&
-                            run(
-                              () =>
-                                api(`/api/services/${item._id}`, {
-                                  method: "DELETE",
-                                }),
-                              "Service deleted."
-                            )
-                          }
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!services.length && (
-              <div className="empty-state">
-                <h3>No services yet</h3>
-                <Link
-                  className="button button-primary"
-                  href="/dashboard/technician/add-service"
-                >
-                  Add your first service
-                </Link>
-              </div>
-            )}
-          </section>
-        ) : null}
-        {page === "services" && role === "admin" ? (
-          <section className="data-panel">
-            <h2>Service listings Â· moderation queue</h2>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Listing</th>
-                  <th>Technician</th>
-                  <th>Category</th>
-                  <th>Price</th>
-                  <th>Status</th>
-                  <th>Review</th>
-                </tr>
-              </thead>
-              <tbody>
-                {services.map((item) => (
-                  <tr key={item._id}>
-                    <td>{item.title}</td>
-                    <td>{item.technicianName}</td>
-                    <td>{item.category}</td>
-                    <td>{money(item.basePrice)}</td>
-                    <td>
-                      <StatusBadge status={item.approvalStatus} />
-                    </td>
-                    <td>
-                      <div className="action-row">
-                        <button
-                          className="small-button"
-                          onClick={() =>
-                            run(
-                              () =>
-                                api(
-                                  `/api/admin/services/${item._id}/approval`,
-                                  {
-                                    method: "PATCH",
-                                    body: JSON.stringify({
-                                      approvalStatus: "approved",
-                                    }),
-                                  }
-                                ),
-                              "Service approved."
-                            )
-                          }
-                        >
-                          Approve
-                        </button>
-                        <button
-                          className="small-button"
-                          onClick={() =>
-                            run(
-                              () =>
-                                api(
-                                  `/api/admin/services/${item._id}/approval`,
-                                  {
-                                    method: "PATCH",
-                                    body: JSON.stringify({
-                                      approvalStatus: "rejected",
-                                    }),
-                                  }
-                                ),
-                              "Service rejected."
-                            )
-                          }
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-        ) : null}
-        {page === "users" && role === "admin" ? (
-          <section className="data-panel">
-            <h2>Registered users</h2>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Area</th>
-                  <th>Role</th>
-                  <th>Update role</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((item) => (
-                  <tr key={item._id}>
-                    <td>{item.name}</td>
-                    <td>{item.email}</td>
-                    <td>{item.area || "â€”"}</td>
-                    <td>
-                      <span className="badge">{item.role}</span>
-                    </td>
-                    <td>
-                      <select
-                        className="filter-control"
-                        value={item.role}
-                        onChange={(e) =>
-                          run(
-                            () =>
-                              api(`/api/admin/users/${item._id}/role`, {
-                                method: "PATCH",
-                                body: JSON.stringify({ role: e.target.value }),
-                              }),
-                            "User role updated."
-                          )
-                        }
-                      >
-                        <option>customer</option>
-                        <option>technician</option>
-                        <option>admin</option>
-                      </select>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-        ) : null}
-        {(page === "home" || page === "bookings" || page === "requests") && (
-          <>
-            <DashboardMetrics items={metrics} />
-            {page === "home" && (
-              <DashboardCharts
-                role={role}
-                email={user.email}
-                bookings={bookings}
-                services={services}
-                users={users}
-                payments={payments}
-              />
-            )}
-            <section className="data-panel">
-              <h2>
-                {role === "technician"
-                  ? "Incoming repair requests"
-                  : role === "admin"
-                    ? "All repair jobs"
-                    : "Your repair requests"}
-              </h2>
-              {bookings.length ? (
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Service / customer</th>
-                      {role !== "customer" && <th>Customer</th>}
-                      {role !== "technician" && <th>Technician</th>}
-                      <th>Preferred date</th>
-                      <th>Status</th>
-                      <th>Final amount</th>
-                      <th>Next step</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {bookings.map((item) => (
-                      <tr key={item._id}>
-                        <td>
-                          <b>{item.serviceTitle}</b>
-                          <br />
-                          <small>
-                            {role === "customer"
-                              ? item.technicianName
-                              : item.customerName}
-                          </small>
-                        </td>
-                        {role !== "customer" && (
-                          <td>
-                            {item.customerName}
-                            <br />
-                            {item.customerPhone}
-                          </td>
-                        )}
-                        {role !== "technician" && (
-                          <td>{item.technicianName}</td>
-                        )}
-                        <td>
-                          {item.preferredDate
-                            ? new Date(item.preferredDate).toLocaleDateString()
-                            : "â€”"}
-                        </td>
-                        <td>
-                          <StatusBadge status={item.status} />
-                          {role === "customer" && (
-                            <div className="progress-steps">
-                              {statusSequence.map((s) => (
-                                <span
-                                  className="progress-step"
-                                  key={s}
-                                  style={{
-                                    opacity:
-                                      item.status === s ||
-                                      (s === "paid" &&
-                                        item.paymentStatus === "paid") ||
-                                      statusSequence.indexOf(item.status) >
-                                        statusSequence.indexOf(s)
-                                        ? 1
-                                        : 0.4,
-                                  }}
-                                >
-                                  {s}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </td>
-                        <td>
-                          {money(item.finalAmount || item.basePrice)}{" "}
-                          <PaymentBadge status={item.paymentStatus} />
-                        </td>
-                        <td>
-                          <div className="action-row">
-                            {role === "technician" &&
-                              item.status === "requested" && (
-                                <>
-                                  <button
-                                    className="small-button"
-                                    onClick={() =>
-                                      updateStatus(item, "accepted")
-                                    }
-                                  >
-                                    Accept
-                                  </button>
-                                  <button
-                                    className="small-button"
-                                    onClick={() =>
-                                      updateStatus(item, "rejected")
-                                    }
-                                  >
-                                    Reject
-                                  </button>
-                                </>
-                              )}
-                            {role === "technician" &&
-                              item.status === "accepted" && (
-                                <button
-                                  className="small-button"
-                                  onClick={() =>
-                                    updateStatus(item, "in-progress")
-                                  }
-                                >
-                                  Start job
-                                </button>
-                              )}
-                            {role === "technician" &&
-                              item.status === "in-progress" && (
-                                <button
-                                  className="small-button"
-                                  onClick={() =>
-                                    updateStatus(item, "completed")
-                                  }
-                                >
-                                  Mark complete
-                                </button>
-                              )}
-                            {role === "customer" &&
-                              item.status === "requested" && (
-                                <button
-                                  className="small-button"
-                                  onClick={() =>
-                                    window.confirm(
-                                      "Cancel this repair request?"
-                                    ) &&
-                                    run(
-                                      () =>
-                                        api(
-                                          `/api/bookings/${item._id}/cancel`,
-                                          { method: "PATCH" }
-                                        ),
-                                      "Request cancelled."
-                                    )
-                                  }
-                                >
-                                  Cancel
-                                </button>
-                              )}
-                            {role === "customer" &&
-                              item.status === "completed" &&
-                              item.paymentStatus === "unpaid" && (
-                                <button
-                                  className="small-button"
-                                  onClick={() => pay(item)}
-                                >
-                                  Pay now
-                                </button>
-                              )}
-                            {role === "customer" &&
-                              item.paymentStatus === "paid" && (
-                                <span>Paid âœ“</span>
-                              )}
-                            {role === "admin" && <span>View only</span>}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ) : (
-                <div className="empty-state">
-                  <h3>No repair jobs yet</h3>
-                  <p>When someone needs a repair, youâ€™ll see it here.</p>
-                  {role === "customer" ? (
-                    <Link className="button button-primary" href="/services">
-                      Browse services
-                    </Link>
-                  ) : role === "technician" ? (
-                    <Link
-                      className="button button-primary"
-                      href="/dashboard/technician/add-service"
-                    >
-                      List a service
-                    </Link>
-                  ) : null}
-                </div>
-              )}
-            </section>
-          </>
-        )}
+        {page === "my-services" && role === "technician" ? <TechnicianServices services={services} busy={busy} onAvailability={changeAvailability} onSave={saveService} onDelete={deleteService} /> : null}
+        {page === "services" && role === "admin" ? <AdminServicesTable services={services} onReview={reviewService} /> : null}
+        {page === "users" && role === "admin" ? <AdminUsersTable users={users} adminEmail={user.email} onRoleChange={changeUserRole} /> : null}
+        {page === "home" && <DashboardMetrics items={metrics} />}
+        {page === "home" && <DashboardCharts role={role} email={user.email} bookings={bookings} services={services} users={users} payments={payments} />}
+        {role === "customer" && (page === "home" || page === "bookings") && <CustomerBookings bookings={bookings} busy={busy} onCancel={(id) => run(() => api(`/api/bookings/${id}/cancel`, { method: "PATCH" }), "Request cancelled.")} onPay={pay} />}
+        {role === "technician" && (page === "home" || page === "requests") && <TechnicianRequests bookings={bookings} busy={busy} onStatus={updateStatus} />}
+        {role === "admin" && (page === "home" || page === "bookings") && <AdminBookingsTable bookings={bookings} />}
         {role === "customer" && page === "payments" && <CustomerPaymentHistory payments={payments} />}
         {role === "admin" && page === "transactions" && (
           <AdminPaymentsTable payments={payments} />
         )}
-        {role === "admin" && page === "bookings" && (
-          <AdminBookingsTable bookings={bookings} />
-        )}
-        {role === "technician" && (page === "home" || page === "requests") && <TechnicianPerformance bookings={bookings} />}
+        {role === "technician" && page === "home" && <TechnicianPerformance bookings={bookings} />}
       </main>
     </div>
   )
 }
+
+
+
