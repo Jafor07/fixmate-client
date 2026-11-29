@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
@@ -8,6 +8,12 @@ import type { Service } from "@/components/service-card"
 import { DashboardMetrics } from "@/components/dashboard-metrics"
 import { uploadServiceImage } from "@/lib/upload-image"
 import { notify } from "@/components/toast-provider"
+import { DashboardCharts } from "@/components/dashboard/dashboard-charts"
+import { PaymentBadge, StatusBadge } from "@/components/dashboard/shared"
+import { ProfileDashboard } from "@/components/dashboard/profile"
+import { TechnicianPerformance } from "@/components/dashboard/technician"
+import { CustomerPaymentHistory } from "@/components/dashboard/customer"
+import { AdminBookingsTable, AdminPaymentsTable } from "@/components/dashboard/admin"
 
 type Booking = {
   _id: string
@@ -183,36 +189,15 @@ export function Dashboard() {
         { method: "POST", body: JSON.stringify({ bookingId: item._id }) }
       )
       window.location.assign(url)
-    }, "Opening secure checkout…")
+    }, "Opening secure checkoutâ€¦")
   }
   if (isPending || !user || loading)
     return (
       <div className="dashboard-main">
-        <p>Loading your FixMate workspace…</p>
+        <p>Loading your FixMate workspaceâ€¦</p>
       </div>
     )
   const userName = user.name || "FixMate member"
-  const sideLinks =
-    role === "customer"
-      ? [
-          ["home", "Overview"],
-          ["bookings", "My bookings"],
-          ["payments", "Payments"],
-        ]
-      : role === "technician"
-        ? [
-            ["home", "Overview"],
-            ["add-service", "Add a service"],
-            ["my-services", "My services"],
-            ["requests", "Repair requests"],
-          ]
-        : [
-            ["home", "Overview"],
-            ["users", "Manage users"],
-            ["services", "Review services"],
-            ["bookings", "All bookings"],
-            ["transactions", "Transactions"],
-          ]
   async function addService(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setBusy(true)
@@ -234,7 +219,7 @@ export function Dashboard() {
       form.reset()
       await refresh()
       notify(
-        "Service submitted. It’ll appear in search after admin approval."
+        "Service submitted. Itâ€™ll appear in search after admin approval."
       )
     } catch (e) {
       notify((e as Error).message, "error")
@@ -316,38 +301,6 @@ export function Dashboard() {
           ]
   return (
     <div className="dashboard-shell">
-      <aside className="dashboard-side">
-        <Link
-          className="brand"
-          href="/"
-          style={{ color: "white", padding: "5px 9px 23px" }}
-        >
-          <span className="brand-mark">
-            <span>⌁</span>
-          </span>
-          fixmate<span style={{ color: "#b4ce7a" }}>.</span>
-        </Link>
-        <p className="dash-brand">WORKSPACE</p>
-        {sideLinks.map(([slug, label]) => (
-          <Link
-            key={slug}
-            className={page === slug ? "active" : ""}
-            href={
-              slug === "home" ? roleHome(role) : `/dashboard/${role}/${slug}`
-            }
-          >
-            {label}
-          </Link>
-        ))}
-        <p className="dash-brand">ACCOUNT</p>
-        <Link
-          className={page === "profile" ? "active" : ""}
-          href="/dashboard/profile"
-        >
-          Update profile
-        </Link>
-        <Link href="/">← Back to FixMate</Link>
-      </aside>
       <main className="dashboard-main">
         <p className="eyebrow">{role.toUpperCase()} WORKSPACE</p>
         <h1>
@@ -358,61 +311,9 @@ export function Dashboard() {
               : labels[page] || "Dashboard"}
         </h1>
         <p className="muted">
-          Welcome back, {userName}. Here’s what’s happening today.
+          Welcome back, {userName}. Hereâ€™s whatâ€™s happening today.
         </p>
-        {page === "profile" ? (
-          <section className="data-panel">
-            <h2>Your details</h2>
-            <form
-              className="form-grid"
-              style={{ padding: 20 }}
-              onSubmit={updateProfile}
-            >
-              <label>
-                Name
-                <input name="name" defaultValue={user.name} required minLength={2} maxLength={80} />
-              </label>
-              <label>
-                Email
-                <input value={user.email} readOnly />
-              </label>
-              <label>
-                Role
-                <input value={role} readOnly />
-              </label>
-              <label>
-                Phone
-                <input name="phone" defaultValue={profile.phone || ""} minLength={7} maxLength={24} />
-              </label>
-              <label>
-                Area
-                <input
-                  name="area"
-                  defaultValue={profile.area || ""}
-                  minLength={2}
-                  maxLength={100}
-                  placeholder="e.g. Gulshan, Dhaka"
-                />
-              </label>
-              <label className="span-2">
-                Bio
-                <textarea
-                  name="bio"
-                  defaultValue={profile.bio || ""}
-                  maxLength={500}
-                  rows={4}
-                />
-              </label>
-              <label className="span-2">
-                Profile photo
-                <input name="image" type="file" accept="image/png,image/jpeg,image/webp" />
-              </label>
-              <button className="button button-primary" disabled={busy}>
-                Save profile
-              </button>
-            </form>
-          </section>
-        ) : null}
+        {page === "profile" ? <ProfileDashboard user={profile} role={role} busy={busy} onSave={updateProfile} /> : null}
         {page === "add-service" && role === "technician" ? (
           <section className="data-panel">
             <h2>Tell customers what you can help with</h2>
@@ -453,7 +354,7 @@ export function Dashboard() {
                 <input
                   name="estimatedDuration"
                   required
-                  placeholder="2–3 hours"
+                  placeholder="2â€“3 hours"
                 />
               </label>
               <label>
@@ -484,7 +385,7 @@ export function Dashboard() {
                   Your listing will be reviewed before it appears to customers.
                 </p>
                 <button className="button button-primary" disabled={busy}>
-                  {busy ? "Uploading…" : "Submit for approval"}
+                  {busy ? "Uploadingâ€¦" : "Submit for approval"}
                 </button>
               </div>
             </form>
@@ -509,9 +410,7 @@ export function Dashboard() {
                     <td>{item.title}</td>
                     <td>{money(item.basePrice)}</td>
                     <td>
-                      <span className={`badge ${item.approvalStatus}`}>
-                        {item.approvalStatus}
-                      </span>
+                      <StatusBadge status={item.approvalStatus} />
                     </td>
                     <td>{item.isAvailable ? "Available" : "Paused"}</td>
                     <td>
@@ -605,7 +504,7 @@ export function Dashboard() {
         ) : null}
         {page === "services" && role === "admin" ? (
           <section className="data-panel">
-            <h2>Service listings · moderation queue</h2>
+            <h2>Service listings Â· moderation queue</h2>
             <table className="data-table">
               <thead>
                 <tr>
@@ -625,9 +524,7 @@ export function Dashboard() {
                     <td>{item.category}</td>
                     <td>{money(item.basePrice)}</td>
                     <td>
-                      <span className={`badge ${item.approvalStatus}`}>
-                        {item.approvalStatus}
-                      </span>
+                      <StatusBadge status={item.approvalStatus} />
                     </td>
                     <td>
                       <div className="action-row">
@@ -697,7 +594,7 @@ export function Dashboard() {
                   <tr key={item._id}>
                     <td>{item.name}</td>
                     <td>{item.email}</td>
-                    <td>{item.area || "—"}</td>
+                    <td>{item.area || "â€”"}</td>
                     <td>
                       <span className="badge">{item.role}</span>
                     </td>
@@ -730,6 +627,16 @@ export function Dashboard() {
         {(page === "home" || page === "bookings" || page === "requests") && (
           <>
             <DashboardMetrics items={metrics} />
+            {page === "home" && (
+              <DashboardCharts
+                role={role}
+                email={user.email}
+                bookings={bookings}
+                services={services}
+                users={users}
+                payments={payments}
+              />
+            )}
             <section className="data-panel">
               <h2>
                 {role === "technician"
@@ -776,12 +683,10 @@ export function Dashboard() {
                         <td>
                           {item.preferredDate
                             ? new Date(item.preferredDate).toLocaleDateString()
-                            : "—"}
+                            : "â€”"}
                         </td>
                         <td>
-                          <span className={`badge ${item.status}`}>
-                            {item.status}
-                          </span>
+                          <StatusBadge status={item.status} />
                           {role === "customer" && (
                             <div className="progress-steps">
                               {statusSequence.map((s) => (
@@ -807,9 +712,7 @@ export function Dashboard() {
                         </td>
                         <td>
                           {money(item.finalAmount || item.basePrice)}{" "}
-                          {item.paymentStatus === "paid" && (
-                            <span className="badge paid">paid</span>
-                          )}
+                          <PaymentBadge status={item.paymentStatus} />
                         </td>
                         <td>
                           <div className="action-row">
@@ -889,7 +792,7 @@ export function Dashboard() {
                               )}
                             {role === "customer" &&
                               item.paymentStatus === "paid" && (
-                                <span>Paid ✓</span>
+                                <span>Paid âœ“</span>
                               )}
                             {role === "admin" && <span>View only</span>}
                           </div>
@@ -901,7 +804,7 @@ export function Dashboard() {
               ) : (
                 <div className="empty-state">
                   <h3>No repair jobs yet</h3>
-                  <p>When someone needs a repair, you’ll see it here.</p>
+                  <p>When someone needs a repair, youâ€™ll see it here.</p>
                   {role === "customer" ? (
                     <Link className="button button-primary" href="/services">
                       Browse services
@@ -919,153 +822,15 @@ export function Dashboard() {
             </section>
           </>
         )}
-        {role === "customer" && page === "payments" && (
-          <section className="data-panel">
-            <h2>Payment history</h2>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Repair</th>
-                  <th>Technician</th>
-                  <th>Amount</th>
-                  <th>Transaction ID</th>
-                  <th>Paid on</th>
-                </tr>
-              </thead>
-              <tbody>
-                {payments.map((payment) => (
-                  <tr key={payment._id}>
-                    <td>{payment.serviceTitle}</td>
-                    <td>{payment.technicianName}</td>
-                    <td>{money(payment.amount)}</td>
-                    <td>{payment.transactionId}</td>
-                    <td>{new Date(payment.paidAt).toLocaleDateString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!payments.length && (
-              <div className="empty-state">
-                <h3>No payments yet</h3>
-                <p>
-                  Your payment receipts will be listed here once a repair is
-                  complete.
-                </p>
-              </div>
-            )}
-          </section>
-        )}
+        {role === "customer" && page === "payments" && <CustomerPaymentHistory payments={payments} />}
         {role === "admin" && page === "transactions" && (
-          <PaymentsTable payments={payments} />
+          <AdminPaymentsTable payments={payments} />
         )}
         {role === "admin" && page === "bookings" && (
-          <BookingsTable bookings={bookings} />
+          <AdminBookingsTable bookings={bookings} />
         )}
-        {role === "technician" && (page === "home" || page === "requests") && (
-          <section className="data-panel">
-            <h2>Service performance</h2>
-            <div style={{ padding: 20 }}>
-              <div className="progress-steps">
-                {["Requested", "Accepted", "In progress", "Completed"].map(
-                  (step, i) => (
-                    <span
-                      key={step}
-                      className="progress-step"
-                      style={{ padding: 16, flex: 1, textAlign: "center" }}
-                    >
-                      {i + 1}. {step}
-                      <br />
-                      <b style={{ fontSize: 20 }}>
-                        {
-                          bookings.filter((b) =>
-                            i === 3
-                              ? b.status === "completed" ||
-                                b.paymentStatus === "paid"
-                              : b.status ===
-                                ["requested", "accepted", "in-progress"][i]
-                          ).length
-                        }
-                      </b>
-                    </span>
-                  )
-                )}
-              </div>
-            </div>
-          </section>
-        )}
+        {role === "technician" && (page === "home" || page === "requests") && <TechnicianPerformance bookings={bookings} />}
       </main>
     </div>
-  )
-}
-function PaymentsTable({ payments }: { payments: Payment[] }) {
-  return (
-    <section className="data-panel">
-      <h2>Stripe transactions</h2>
-      <table className="data-table">
-        <thead>
-          <tr>
-            <th>Service</th>
-            <th>Customer</th>
-            <th>Technician</th>
-            <th>Amount</th>
-            <th>Transaction</th>
-            <th>Paid at</th>
-          </tr>
-        </thead>
-        <tbody>
-          {payments.map((payment) => (
-            <tr key={payment._id}>
-              <td>{payment.serviceTitle}</td>
-              <td>{payment.customerName}</td>
-              <td>{payment.technicianName}</td>
-              <td>{money(payment.amount)}</td>
-              <td>{payment.transactionId}</td>
-              <td>{new Date(payment.paidAt).toLocaleDateString()}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {!payments.length && (
-        <div className="empty-state">
-          <h3>No transactions yet</h3>
-        </div>
-      )}
-    </section>
-  )
-}
-function BookingsTable({ bookings }: { bookings: Booking[] }) {
-  return (
-    <section className="data-panel">
-      <h2>Platform repair jobs</h2>
-      <table className="data-table">
-        <thead>
-          <tr>
-            <th>Service</th>
-            <th>Customer</th>
-            <th>Technician</th>
-            <th>Status</th>
-            <th>Payment</th>
-          </tr>
-        </thead>
-        <tbody>
-          {bookings.map((item) => (
-            <tr key={item._id}>
-              <td>{item.serviceTitle}</td>
-              <td>{item.customerName}</td>
-              <td>{item.technicianName}</td>
-              <td>
-                <span className={`badge ${item.status}`}>{item.status}</span>
-              </td>
-              <td>{item.paymentStatus}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {!bookings.length && (
-        <div className="empty-state">
-          <h3>No bookings yet</h3>
-        </div>
-      )}
-    </section>
   )
 }
