@@ -20,10 +20,15 @@ export function SiteNavbar() {
   const [profile, setProfile] = useState(false)
   const role = (session?.user as { role?: string } | undefined)?.role
   async function logout() {
-    await signOut()
+    try {
+      const result = await signOut()
+      if (result.error) throw new Error(result.error.message)
     notify("You’ve been signed out.")
     router.push("/")
     router.refresh()
+    } catch (error) {
+      notify((error as Error).message || "Sign out failed.", "error")
+    }
   }
   return (
     <header className="site-header">

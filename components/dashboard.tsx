@@ -7,6 +7,7 @@ import { useSession } from "@/lib/auth-client"
 import type { Service } from "@/components/service-card"
 import { DashboardMetrics } from "@/components/dashboard-metrics"
 import { uploadServiceImage } from "@/lib/upload-image"
+import { notify } from "@/components/toast-provider"
 
 type Booking = {
   _id: string
@@ -74,10 +75,8 @@ const statusSequence = [
 export function Dashboard() {
   const pathname = usePathname()
   const router = useRouter()
-  const { data: session, isPending } = useSession()
+  const { data: session, isPending, refetch } = useSession()
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState("")
-  const [flash, setFlash] = useState("")
   const [busy, setBusy] = useState(false)
   const [services, setServices] = useState<ManagedService[]>([])
   const [bookings, setBookings] = useState<Booking[]>([])
@@ -126,28 +125,25 @@ export function Dashboard() {
       return
     }
     needsData()
-      .catch((e: Error) => setError(e.message))
+      .catch((e: Error) => notify(e.message, "error"))
       .finally(() => setLoading(false))
   }, [session, isPending, currentRole, pathname, role, router, needsData])
   const user = session?.user
   async function refresh() {
     try {
       await needsData()
-      setError("")
     } catch (e) {
-      setError((e as Error).message)
+      notify((e as Error).message, "error")
     }
   }
   async function run(action: () => Promise<unknown>, success: string) {
     setBusy(true)
-    setFlash("")
-    setError("")
     try {
       await action()
       await refresh()
-      setFlash(success)
+      notify(success)
     } catch (e) {
-      setError((e as Error).message)
+      notify((e as Error).message, "error")
     } finally {
       setBusy(false)
     }
@@ -162,7 +158,7 @@ export function Dashboard() {
       if (value === null) return
       finalAmount = Number(value)
       if (!(finalAmount > 0)) {
-        setError("Final amount must be greater than zero.")
+        notify("Final amount must be greater than zero.", "error")
         return
       }
     }
@@ -220,8 +216,6 @@ export function Dashboard() {
   async function addService(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setBusy(true)
-    setFlash("")
-    setError("")
     try {
       const form = event.currentTarget
       const values = new FormData(form)
@@ -239,24 +233,30 @@ export function Dashboard() {
       })
       form.reset()
       await refresh()
-      setFlash(
+      notify(
         "Service submitted. It’ll appear in search after admin approval."
       )
     } catch (e) {
-      setError((e as Error).message)
+      notify((e as Error).message, "error")
     } finally {
       setBusy(false)
     }
   }
   async function updateProfile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const fields = Object.fromEntries(new FormData(event.currentTarget))
+    const form = event.currentTarget
+    const values = Object.fromEntries(new FormData(form))
+    const image = values.image
+    delete values.image
     await run(
-      () =>
-        api("/api/users/profile", {
+      async () => {
+        const photo = image instanceof File && image.size ? await uploadServiceImage(image) : undefined
+        await api("/api/users/profile", {
           method: "PATCH",
-          body: JSON.stringify(fields),
-        }),
+          body: JSON.stringify({ ...values, ...(photo ? { image: photo } : {}) }),
+        })
+        await refetch()
+      },
       "Your profile has been updated."
     )
   }
@@ -360,16 +360,6 @@ export function Dashboard() {
         <p className="muted">
           Welcome back, {userName}. Here’s what’s happening today.
         </p>
-        {flash && (
-          <div className="toast" role="status">
-            {flash}
-          </div>
-        )}
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
         {page === "profile" ? (
           <section className="data-panel">
             <h2>Your details</h2>
@@ -380,17 +370,27 @@ export function Dashboard() {
             >
               <label>
                 Name
-                <input name="name" defaultValue={user.name} required />
+                <input name="name" defaultValue={user.name} required minLength={2} maxLength={80} />
+              </label>
+              <label>
+                Email
+                <input value={user.email} readOnly />
+              </label>
+              <label>
+                Role
+                <input value={role} readOnly />
               </label>
               <label>
                 Phone
-                <input name="phone" defaultValue={profile.phone || ""} />
+                <input name="phone" defaultValue={profile.phone || ""} minLength={7} maxLength={24} />
               </label>
               <label>
                 Area
                 <input
                   name="area"
                   defaultValue={profile.area || ""}
+                  minLength={2}
+                  maxLength={100}
                   placeholder="e.g. Gulshan, Dhaka"
                 />
               </label>
@@ -399,8 +399,13 @@ export function Dashboard() {
                 <textarea
                   name="bio"
                   defaultValue={profile.bio || ""}
+                  maxLength={500}
                   rows={4}
                 />
+              </label>
+              <label className="span-2">
+                Profile photo
+                <input name="image" type="file" accept="image/png,image/jpeg,image/webp" />
               </label>
               <button className="button button-primary" disabled={busy}>
                 Save profile
