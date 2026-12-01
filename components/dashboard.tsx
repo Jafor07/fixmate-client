@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 import { useEffect, useMemo, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { api, categories, roleHome } from "@/lib/api"
@@ -167,12 +167,12 @@ export function Dashboard() {
         { method: "POST", body: JSON.stringify({ bookingId: item._id }) }
       )
       window.location.assign(url)
-    }, "Opening secure checkoutâ€¦")
+    }, "Opening secure checkout…")
   }
   if (isPending || !user || loading)
     return (
       <div className="dashboard-main">
-        <p>Loading your FixMate workspaceâ€¦</p>
+        <p>Loading your FixMate workspace…</p>
       </div>
     )
   const userName = user.name || "FixMate member"
@@ -197,7 +197,7 @@ export function Dashboard() {
       form.reset()
       await refresh()
       notify(
-        "Service submitted. Itâ€™ll appear in search after admin approval."
+        "Service submitted. It’ll appear in search after admin approval."
       )
     } catch (e) {
       notify((e as Error).message, "error")
@@ -301,7 +301,7 @@ export function Dashboard() {
               : labels[page] || "Dashboard"}
         </h1>
         <p className="muted">
-          Welcome back, {userName}. Hereâ€™s whatâ€™s happening today.
+          Welcome back, {userName}. Here’s what’s happening today.
         </p>
         {page === "profile" ? <ProfileDashboard user={profile} role={role} busy={busy} onSave={updateProfile} /> : null}
         {page === "add-service" && role === "technician" ? (
@@ -346,7 +346,7 @@ export function Dashboard() {
                 <input
                   name="estimatedDuration"
                   required
-                  placeholder="2â€“3 hours"
+                  placeholder="2–3 hours"
                 />
               </label>
               <label>
@@ -377,7 +377,7 @@ export function Dashboard() {
                   Your listing will be reviewed before it appears to customers.
                 </p>
                 <button className="button button-primary" disabled={busy}>
-                  {busy ? "Uploadingâ€¦" : "Submit for approval"}
+                  {busy ? "Uploading…" : "Submit for approval"}
                 </button>
               </div>
             </form>
