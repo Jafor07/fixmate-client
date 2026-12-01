@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { categories, money } from "@/lib/api"
 import { ConfirmDialog, DataTable, EmptyState, PaymentBadge, StatusBadge } from "@/components/dashboard/shared"
+import { ServiceImage } from "@/components/service-image"
 import type { Service } from "@/components/service-card"
 
 export type TechnicianService = Service & { approvalStatus: string; isAvailable: boolean }
@@ -41,7 +42,7 @@ export function TechnicianServices({ services, busy, onAvailability, onSave, onD
           rows={services}
           rowKey={(service) => service._id}
           columns={[
-            { key: "service", header: "Service", render: (service) => <span className="booking-service"><img src={service.image} alt="" /><b>{service.title}</b></span> },
+            { key: "service", header: "Service", render: (service) => <span className="booking-service"><ServiceImage src={service.image} alt="" category={service.category} /><b>{service.title}</b></span> },
             { key: "category", header: "Category", render: (service) => service.category },
             { key: "price", header: "Starting price", render: (service) => money(service.basePrice) },
             { key: "approval", header: "Review status", render: (service) => <StatusBadge status={service.approvalStatus} /> },

@@ -8,6 +8,7 @@ import { useSession } from "@/lib/auth-client"
 import { notify } from "@/components/toast-provider"
 import { NotFoundContent } from "@/components/not-found-content"
 import type { Service } from "@/components/service-card"
+import { ServiceImage } from "@/components/service-image"
 
 export function ServiceDetail({
   id,
@@ -111,7 +112,7 @@ export function ServiceDetail({
       </div>
       <main className="content-wrap">
         <div className="detail-grid">
-          <img className="detail-image" src={service.image} alt={service.title} />
+          <ServiceImage className="detail-image" src={service.image} alt={service.title} category={service.category} />
           <section className="detail-panel">
             <span className="eyebrow">SERVICE DETAILS</span>
             <h1>{service.title}</h1>
@@ -124,7 +125,7 @@ export function ServiceDetail({
             </p>
             <div className="technician-card">
               {service.technician?.image ? (
-                <img className="technician-avatar" src={service.technician.image} alt={service.technicianName} />
+                <ServiceImage className="technician-avatar" src={service.technician.image} alt={service.technicianName} category={service.category} />
               ) : (
                 <span className="technician-avatar-fallback">{service.technicianName.slice(0, 1)}</span>
               )}

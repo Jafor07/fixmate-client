@@ -2,6 +2,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { money } from "@/lib/api"
 import { ConfirmDialog, DataTable, EmptyState, PaymentBadge, StatusBadge } from "@/components/dashboard/shared"
+import { ServiceImage } from "@/components/service-image"
 
 export type CustomerPayment = { _id: string; serviceTitle: string; technicianName: string; amount: number; transactionId: string; paidAt: string }
 
@@ -26,7 +27,7 @@ export function CustomerPaymentHistory({ payments }: { payments: CustomerPayment
 }
 
 export type CustomerBooking = {
-  _id: string; serviceTitle: string; serviceImage: string; technicianName: string
+  _id: string; serviceTitle: string; serviceImage: string; category: string; technicianName: string
   preferredDate: string; basePrice: number; finalAmount: number; status: string
   paymentStatus: string
 }
@@ -43,7 +44,7 @@ export function CustomerBookings({ bookings, busy, onCancel, onPay }: {
           rows={bookings}
           rowKey={(booking) => booking._id}
           columns={[
-            { key: "service", header: "Service", render: (booking) => <span className="booking-service"><img src={booking.serviceImage} alt="" /><b>{booking.serviceTitle}</b></span> },
+            { key: "service", header: "Service", render: (booking) => <span className="booking-service"><ServiceImage src={booking.serviceImage} alt="" category={booking.category} /><b>{booking.serviceTitle}</b></span> },
             { key: "technician", header: "Technician", render: (booking) => booking.technicianName },
             { key: "date", header: "Preferred date", render: (booking) => new Date(booking.preferredDate).toLocaleDateString() },
             { key: "amount", header: "Base / final", render: (booking) => <>{money(booking.basePrice)} / {booking.status === "completed" ? money(booking.finalAmount) : "—"}</> },

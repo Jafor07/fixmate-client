@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { ArrowUpRight, MapPin } from "lucide-react"
 import { money } from "@/lib/api"
+import { ServiceImage } from "@/components/service-image"
 export type Service = {
   _id: string
   title: string
@@ -23,7 +24,7 @@ export type Service = {
 export function ServiceCard({ service }: { service: Service }) {
   return (
     <Link className="service-card" href={`/services/${service._id}`}>
-      <img src={service.image} alt={service.title} />
+      <ServiceImage src={service.image} alt={service.title} category={service.category} />
       <div className="service-body">
         <span className="eyebrow">
           {service.category} · {service.serviceMode}
