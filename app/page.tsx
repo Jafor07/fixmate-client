@@ -21,6 +21,7 @@ import {
 import { SiteNavbar } from "@/components/site-navbar"
 import { SiteFooter } from "@/components/site-footer"
 import { FeaturedServices } from "@/components/featured-services"
+import TrustStats from "@/components/trust-stats"
 
 const categories = [
   { name: "Smartphone", Icon: Smartphone, line: "Screen, battery and water damage" },
@@ -124,11 +125,7 @@ export default function HomePage() {
           </div>
         </section>
         <FeaturedServices />
-        <section className="trust-stats" aria-label="FixMate service facts">
-          <div><b>7</b><span>repair categories</span></div>
-          <div><b>2</b><span>service options: home visit or drop-off</span></div>
-          <div><b>After</b><span>payment is due when the repair is complete</span></div>
-        </section>
+        <TrustStats />
         <section className="how-band">
           <div className="how-copy how-copy-wide">
             <div className="eyebrow">REPAIRS, WITHOUT THE RUNAROUND</div>

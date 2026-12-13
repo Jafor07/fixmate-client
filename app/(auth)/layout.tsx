@@ -12,8 +12,8 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           fixmate.
         </Link>
         <blockquote>
-          “The repair was quick, the price was clear, and I knew exactly what
-          was happening.”<span>— Farhana, FixMate customer in Dhaka</span>
+          Local repair listings, approved before you book, and payment only
+          after the work is done.
         </blockquote>
       </aside>
       <section className="auth-form-side">{children}</section>

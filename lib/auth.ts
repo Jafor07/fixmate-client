@@ -6,9 +6,9 @@ import { APIError, createAuthMiddleware } from "better-auth/api"
 // Defer the connection until the first auth request so a production build does
 // not need access to a live MongoDB instance.
 const client = new MongoClient(
-  process.env.BETTER_AUTH_DB_URI || "mongodb://127.0.0.1:27017"
+  process.env.MONGODB_URI || "mongodb://127.0.0.1:27017"
 )
-const db = client.db(process.env.BETTER_AUTH_DB_NAME || "fixmate")
+const db = client.db(process.env.MONGODB_DB || "fixmate")
 
 export const auth = betterAuth({
   appName: "FixMate",

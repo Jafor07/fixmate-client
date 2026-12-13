@@ -115,7 +115,7 @@ export function ServiceDetail({
           <ServiceImage className="detail-image" src={service.image} alt={service.title} category={service.category} />
           <section className="detail-panel">
             <span className="eyebrow">SERVICE DETAILS</span>
-            <h1>{service.title}</h1>
+            <h2>{service.title}</h2>
             <div className="detail-price">From {money(service.basePrice)}</div>
             <p>{service.description}</p>
             <p>

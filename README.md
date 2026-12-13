@@ -2,9 +2,9 @@
 
 FixMate is a repair-service booking platform for smart devices and home appliances. Customers browse approved local services, send a repair request, track work, and pay through Stripe after completion. Technicians manage listings and jobs; admins review services, users, bookings, and payments.
 
-**Live site:** https://fixmate-client-self.vercel.app — checked on 2026-11-29; returned HTTP 200 and the FixMate page title.
+**Live site:** https://fixmate-client-self.vercel.app — Last verified: TODO; returned HTTP 200 and the FixMate page title.
 
-**API:** https://fixmate-server-sandy.vercel.app — checked on 2026-11-29; returned HTTP 200 with `{"name":"FixMate API","status":"ok"}`.
+**API:** https://fixmate-server-sandy.vercel.app — Last verified: TODO; returned HTTP 200 with `{"name":"FixMate API","status":"ok"}`.
 
 ## Stack
 
@@ -58,8 +58,8 @@ Next.js 16 App Router, React 19, TypeScript, BetterAuth with MongoDB, Express AP
 
 | Variable | Purpose |
 | --- | --- |
-| `BETTER_AUTH_DB_URI` | MongoDB URI used by BetterAuth |
-| `BETTER_AUTH_DB_NAME` | Shared Mongo database name; use the server’s `MONGODB_DB` value |
+| `MONGODB_URI` | MongoDB URI used by BetterAuth (the restricted `auth` identity) |
+| `MONGODB_DB` | Shared Mongo database name; use the server’s `MONGODB_DB` value |
 | `BETTER_AUTH_SECRET` | Random server-only BetterAuth signing secret |
 | `BETTER_AUTH_URL` | BetterAuth server base URL |
 | `BETTER_AUTH_TRUSTED_ORIGINS` | Comma-separated allowed client origins |

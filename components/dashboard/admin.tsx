@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { money } from "@/lib/api"
-import { DataTable, EmptyState, PaymentBadge, StatusBadge } from "@/components/dashboard/shared"
+import { ConfirmDialog, DataTable, EmptyState, PaymentBadge, StatusBadge } from "@/components/dashboard/shared"
 
 export type AdminPayment = { _id: string; serviceTitle: string; customerName: string; technicianName: string; amount: number; transactionId: string; paidAt: string }
 export type AdminBooking = { _id: string; serviceTitle: string; customerName: string; technicianName: string; preferredDate: string; status: string; paymentStatus: string; finalAmount: number; basePrice: number }
@@ -9,16 +9,30 @@ export type AdminService = { _id: string; title: string; technicianName: string;
 
 export function AdminServicesTable({ services, onReview }: { services: AdminService[]; onReview: (service: AdminService, status: "approved" | "rejected") => void }) {
   const [filter, setFilter] = useState("pending")
+  const [rejectTarget, setRejectTarget] = useState<AdminService | null>(null)
   const ordered = [...services].sort((a, b) => (a.approvalStatus === "pending" ? -1 : 0) - (b.approvalStatus === "pending" ? -1 : 0))
   const visible = filter === "All" ? ordered : ordered.filter((service) => service.approvalStatus === filter)
-  return <section className="data-panel"><div className="panel-heading-row"><h2>Service listings · moderation queue</h2><label className="status-filter">Review status<select className="filter-control" value={filter} onChange={(event) => setFilter(event.target.value)}><option value="pending">Pending first</option><option value="All">All statuses</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label></div><DataTable rows={visible} rowKey={(service) => service._id} columns={[
+  return (
+    <>
+      <section className="data-panel"><div className="panel-heading-row"><h2>Service listings · moderation queue</h2><label className="status-filter">Review status<select className="filter-control" value={filter} onChange={(event) => setFilter(event.target.value)}><option value="pending">Pending first</option><option value="All">All statuses</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label></div><DataTable rows={visible} rowKey={(service) => service._id} columns={[
     { key: "service", header: "Listing", render: (service) => service.title },
     { key: "technician", header: "Technician", render: (service) => service.technicianName },
     { key: "category", header: "Category", render: (service) => service.category },
     { key: "price", header: "Starting price", render: (service) => money(service.basePrice) },
     { key: "status", header: "Status", render: (service) => <StatusBadge status={service.approvalStatus} /> },
-    { key: "review", header: "Review", render: (service) => service.approvalStatus === "pending" ? <div className="action-row"><button className="small-button" onClick={() => onReview(service, "approved")}>Approve</button><button className="small-button danger-text" onClick={() => onReview(service, "rejected")}>Reject</button></div> : "Reviewed" },
+    { key: "review", header: "Review", render: (service) => {
+      const current = service.approvalStatus
+      return (
+        <div className="action-row">
+          <button className={`small-button ${current === "approved" ? "disabled" : ""}`} disabled={current === "approved"} onClick={() => onReview(service, "approved")}>Approve</button>
+          <button className={`small-button danger-text ${current === "rejected" ? "disabled" : ""}`} disabled={current === "rejected"} onClick={() => { setRejectTarget(service) }}>Reject</button>
+        </div>
+      )
+    } },
   ]} empty={<EmptyState title="No services in this review queue" />} /></section>
+      <ConfirmDialog open={Boolean(rejectTarget)} title="Reject this service?" description="This marks the listing as rejected so it will not appear for customers. The technician can revise and resubmit." confirmLabel="Reject" destructive busy={false} onCancel={() => setRejectTarget(null)} onConfirm={() => { if (!rejectTarget) return; onReview(rejectTarget, "rejected"); setRejectTarget(null) }} />
+    </>
+  )
 }
 
 export function AdminUsersTable({ users, adminEmail, onRoleChange }: { users: AdminUser[]; adminEmail: string; onRoleChange: (user: AdminUser, role: string) => void }) {
