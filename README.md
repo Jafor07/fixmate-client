@@ -2,9 +2,9 @@
 
 FixMate is a repair-service booking platform for smart devices and home appliances. Customers browse approved local services, send a repair request, track work, and pay through Stripe after completion. Technicians manage listings and jobs; admins review services, users, bookings, and payments.
 
-**Live site:** https://fixmate-client-self.vercel.app — Last verified: TODO; returned HTTP 200 and the FixMate page title.
+**Live site:** https://fixmate-client-eta-gold.vercel.app/ — Last verified: TODO; returned HTTP 200 and the FixMate page title.
 
-**API:** https://fixmate-server-sandy.vercel.app — Last verified: TODO; returned HTTP 200 with `{"name":"FixMate API","status":"ok"}`.
+**API:** https://fixmate-server-kappa.vercel.app/ — Last verified: TODO; returned HTTP 200 with `{"name":"FixMate API","status":"ok"}`.
 
 ## Stack
 
