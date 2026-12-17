@@ -71,22 +71,18 @@ The client and API must point to the same MongoDB database. Keep `JWT_SECRET` id
 
 ## Demo accounts and seed data
 
-Configure `SEED_ADMIN_*`, `SEED_TECH_ONE_*`, `SEED_TECH_TWO_*`, and `SEED_CUSTOMER_*` in the server environment. Start the client and API against the same database, then run `npm run seed` from the server repository. This creates two technicians, an admin, a customer, 12 approved listings across all seven categories, and booking examples covering each workflow and payment state.
+Configure `SEED_ADMIN_*`, `SEED_TECH_ONE_*`, `SEED_TECH_TWO_*`, and `SEED_CUSTOMER_*` in the server environment. Start the client and API against the same database, then run `npm run seed` from the server repository. This creates two technicians, a customer, 12 approved listings across all seven categories, and booking examples covering each workflow and payment state.
 
-**Admin credentials**
-
-- Email: `admin@example.test`
-- Password: `admin1234`
 
 **Technician credentials**
 
-- Account 1: `technician.one@example.test` / `tech1234`
-- Account 2: `technician.two@example.test` / `tech4321`
+- Account 1: `technician.one@example.test` / `Tech1234`
+- Account 2: `technician.two@example.test` / `Tech4321`
 
 **Customer credentials**
 
 - Email: `customer@example.test`
-- Password: `customer1234`
+- Password: `Customer1234`
 
 Stripe test card: `4242 4242 4242 4242`, any future expiry, any CVC.
 
