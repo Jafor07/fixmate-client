@@ -20,8 +20,8 @@ export default function TrustStats() {
   }, [])
 
   const techs = stats ? String(stats.technicians) : "—"
-  const approved = stats ? String(stats.approvedServices) : "7"
-  const completed = stats ? String(stats.completedJobs) : "2"
+  const approved = stats ? String(stats.approvedServices) : "—"
+  const completed = stats ? String(stats.completedJobs) : "—"
   return (
     <section className="trust-stats" aria-label="FixMate service facts">
       <div><ShieldCheck /><span><b>{techs}</b><small>verified technicians</small></span></div>
