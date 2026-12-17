@@ -2,9 +2,9 @@
 
 FixMate is a repair-service booking platform for smart devices and home appliances. Customers browse approved local services, send a repair request, track work, and pay through Stripe after completion. Technicians manage listings and jobs; admins review services, users, bookings, and payments.
 
-**Live site:** https://fixmate-client-eta-gold.vercel.app/ — Last verified: TODO; returned HTTP 200 and the FixMate page title.
+**Live site:** https://fixmate-client-eta-gold.vercel.app
 
-**API:** https://fixmate-server-kappa.vercel.app/ — Last verified: TODO; returned HTTP 200 with `{"name":"FixMate API","status":"ok"}`.
+**API:** https://fixmate-server-kappa.vercel.app
 
 ## Stack
 
@@ -73,11 +73,22 @@ The client and API must point to the same MongoDB database. Keep `JWT_SECRET` id
 
 Configure `SEED_ADMIN_*`, `SEED_TECH_ONE_*`, `SEED_TECH_TWO_*`, and `SEED_CUSTOMER_*` in the server environment. Start the client and API against the same database, then run `npm run seed` from the server repository. This creates two technicians, an admin, a customer, 12 approved listings across all seven categories, and booking examples covering each workflow and payment state.
 
-Private test credentials to fill before sharing:
+**Admin credentials**
 
-- Admin: `TODO: set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD`
-- Technician: `TODO: set SEED_TECH_ONE_EMAIL and SEED_TECH_ONE_PASSWORD`
-- Customer: `TODO: set SEED_CUSTOMER_EMAIL and SEED_CUSTOMER_PASSWORD`
+- Email: `admin@example.test`
+- Password: `admin1234`
+
+**Technician credentials**
+
+- Account 1: `technician.one@example.test` / `tech1234`
+- Account 2: `technician.two@example.test` / `tech4321`
+
+**Customer credentials**
+
+- Email: `customer@example.test`
+- Password: `customer1234`
+
+Stripe test card: `4242 4242 4242 4242`, any future expiry, any CVC.
 
 The server seed script never prints passwords. Admin access can also be assigned manually in the shared BetterAuth `user` collection.
 
@@ -107,7 +118,7 @@ npm run build
 npm run start
 ```
 
-Lint currently reports image optimization warnings for externally hosted photos; it reports no lint errors. The build emits a Next.js security upgrade reminder; see the final verification notes before deploying.
+Lint reports image-optimization warnings for externally hosted photos and no lint errors.
 
 ## Deployment
 
