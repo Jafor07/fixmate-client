@@ -42,6 +42,16 @@ export const auth = betterAuth({
   }),
   hooks: {
     before: createAuthMiddleware(async (context) => {
+      // Role is only chosen at sign-up. Block self-service role changes
+      // through BetterAuth's update-user endpoint (privilege escalation).
+      if (context.path === "/update-user") {
+        if (context.body && "role" in context.body)
+          throw APIError.from("BAD_REQUEST", {
+            code: "ROLE_NOT_ALLOWED",
+            message: "Role cannot be changed here.",
+          })
+        return
+      }
       if (context.path !== "/sign-up/email") return
       const password = context.body.password
       if (
